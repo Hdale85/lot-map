@@ -1,6 +1,6 @@
 {
   "name": "lot-map",
-  "version": "0.14.2",
+  "version": "0.15.0",
   "description": "A live map beside the chat: memory, files, shell, web, model, agents, skills and hooks light up as they are used",
   "author": {
     "name": "Aleksei Volodin",
@@ -111,6 +111,12 @@
       "title": "Open the pane when a session starts",
       "default": true,
       "description": "Off, the pane stays closed until you type /lot-map. The map is kept from the session's first call all the same, so it is whole when you open it."
+    },
+    "keepClosed": {
+      "type": "boolean",
+      "title": "A pane closed by hand stays closed for the session",
+      "default": false,
+      "description": "On, a pane you close by hand stays closed for that session, also when you come back to it, until you type /lot-map, which then turns the map on or off. Off, the pane opens again as before."
     },
     "subagentNames": {
       "type": "boolean",
