@@ -38,7 +38,8 @@ export type Scene = {
 }
 
 const PAINT = ['fill', 'stroke', 'stroke-width', 'opacity', 'stroke-dasharray', 'stroke-dashoffset', 'pathLength', 'stroke-linecap', 'stroke-linejoin', 'transform']
-const KNOWN: Readonly<Record<string, readonly string[]>> = {
+// No prototype: a name looked up here comes from outside, and `toString` or `constructor` must find nothing.
+const KNOWN: Readonly<Record<string, readonly string[]>> = Object.assign(Object.create(null), {
   svg: ['xmlns', 'role', 'viewBox', 'width', 'height'],
   g: ['transform'],
   style: [],
@@ -52,7 +53,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   animate: ['attributeName', 'values', 'keyTimes', 'begin', 'dur', 'fill', 'repeatCount'],
   animateMotion: ['path', 'begin', 'dur', 'fill', 'repeatCount'],
   animateTransform: ['attributeName', 'type', 'from', 'to', 'begin', 'dur', 'fill', 'repeatCount'],
-}
+})
 const ANIMATED = new Set(['opacity', 'r', 'stroke-dashoffset'])
 const COLORED = ['fill', 'stroke']
 
@@ -69,8 +70,11 @@ const ms = (v: string | undefined): number => (v === undefined ? 0 : v.endsWith(
 function decode(text: string): string {
   return text.replace(/&(lt|gt|amp|quot|apos|#\d+|#x[0-9a-f]+);/gi, (_, name: string) => {
     const lower = name.toLowerCase()
-    if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16))
-    if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10))
+    // A number that names no character is left out: `String.fromCodePoint` throws on one past U+10FFFF.
+    if (lower.startsWith('#')) {
+      const point = lower.startsWith('#x') ? Number.parseInt(lower.slice(2), 16) : Number.parseInt(lower.slice(1), 10)
+      return point <= 0x10ffff ? String.fromCodePoint(point) : ''
+    }
     return ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" } as Record<string, string>)[lower] ?? ''
   })
 }
@@ -264,7 +268,8 @@ function curveTo(out: Point[], pts: Point[]): void {
   }
 }
 
-const ARITY: Readonly<Record<string, number>> = { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, S: 4, A: 7, Z: 0 }
+// No prototype, as in `KNOWN`.
+const ARITY: Readonly<Record<string, number>> = Object.assign(Object.create(null), { M: 2, L: 2, H: 1, V: 1, Q: 4, C: 6, S: 4, A: 7, Z: 0 })
 
 /** A path's `d` as straight pieces: M L H V Q C S A Z, absolute and relative. */
 function pathOf(d: string, flag: (what: string) => void): Sub[] {
