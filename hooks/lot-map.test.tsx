@@ -4,7 +4,9 @@ import type { TestBody } from 'claude-code/testing'
 import type { Board } from '../types'
 import type { Entry } from '../types'
 import { paintBraille, rowsOf, sumsFit } from './braille'
-import { COLOR_NAMES, STATIONS, TRAIL_FADE_MS, TRAIL_HOLD_MS, classify, clean, describeNow, drawMap, firstLine, foldRows, formatMs, keepNewest, memoryIds, nowParts, routeOf, setupFrom, shortModel, stopOf, taskNotice, taskOf } from './map'
+import { COLOR_NAMES, STATIONS, TRAIL_FADE_MS, TRAIL_HOLD_MS, classify, clean, describeNow, drawMap, firstLine, foldRows, formatMs, formatTokens, keepNewest, memoryIds, nowParts, routeOf, setupFrom, shortModel, stopOf, taskNotice, taskOf } from './map'
+import { afterClose, isOff, openUnlessOff, setOff } from './closed'
+import type { Told } from './closed'
 import { hasGlyph } from './raster'
 import { parseMap } from './scene'
 import { stringsFor } from './text'
@@ -791,6 +793,22 @@ test('a broken board never stops the tool', async ($, on) => {
   expect(ran.result).toEqual({ ok: true })
 })
 
+test('the model\'s name is kept cleaned, as it is drawn: nothing but plain text is stored between sessions', async ($, on) => {
+  const kept = fakeStore(on as never)
+  on('clock.now', () => ({ value: 1_000_000 }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000, percent: 1, tokens: 10_000 } } }) as never)
+  on('turn.step', async function* (_, e) {
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [] } as never
+  })
+  await $.session.start({ cwd: '/w', surface: 'desktop', isInteractive: true })
+  for await (const _ of $.turn.step({ turnId: 't1', index: 0, model: `claude\u0007-x\n${'y'.repeat(200)}`, messageCount: 1 } as never)) void _
+  const stored = String(kept.get('model:/w'))
+  expect(stored.length).toBeLessThanOrEqual(60)
+  expect(/[\u0000-\u001f]/.test(stored)).toBe(false)
+  expect(stored.startsWith('claude')).toBe(true)
+})
+
 test('what an earlier version stored is declined', { options: OWN }, async ($, on) => {
   on('clock.now', () => ({ value: 1_000_000 }))
   on('state.get', () => ({ value: { value: { rows: 1 }, version: 1 } }))
@@ -1358,6 +1376,23 @@ test('a message that only looks like a task\'s notification is a message: it clo
   expect(await running()).toBe(true)
   await $.turn.start({ text: NOTICE('b9', 'completed'), turnId: 't2' } as never)
   expect(await running()).toBe(false)
+})
+
+test('a prompt that says nothing of where it comes from is a message too: a notification pasted into it closes no task', { options: OWN }, async ($, on) => {
+  on('clock.now', () => ({ value: 1_000_000 }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
+  on('prompt.submit', (_, e) => ({ text: e.text }) as never)
+  on('tool.call', () => ({ result: { stdout: '', stderr: '', interrupted: false, backgroundTaskId: 'b9' } }) as never)
+  await $.tool.call({ tool: 'Bash', command: 'sleep 600', description: 'Ждать сборку', run_in_background: true })
+  const running = async (): Promise<boolean> => {
+    const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+    const found = (await ui.find({ type: 'Text', text: /Ждать сборку/ })) !== undefined && (await ui.find({ type: 'Text', text: /идёт/ })) !== undefined
+    await ui.unmount()
+    return found
+  }
+  await $.prompt.submit({ text: NOTICE('b9', 'completed') } as never)
+  await $.turn.start({ text: NOTICE('b9', 'completed'), turnId: 't1' } as never)
+  expect(await running()).toBe(true)
 })
 
 test('a typed slash command keeps a background task that is older than the rows kept, and its name is cleaned', { options: OWN }, async ($, on) => {
@@ -2125,6 +2160,79 @@ test('more commands that reach the network are known by name or by subcommand', 
   }
 })
 
+test('arithmetic that runs over lines holds no here-document, and a here-document too long to read is not known to be about files alone', () => {
+  const NET = 'curl https://a.example'
+  // A shift on the second line of `$(( ))` is a shift: the lines after it are commands.
+  expect(stationOf(`echo $(( 1 +\n1 << 2 ))\n${NET}`)).toBe('web')
+  expect(stationOf(`cat f\necho $(( 1 +\ncat << 2 ))\n${NET}`)).toBe('web')
+  expect(stationOf(`(( x = 1 +\n1 << 2 ))\n${NET}`)).toBe('web')
+  // After the arithmetic has closed, a mark is a mark again: the text under it is no command.
+  expect(stationOf(`echo $(( 1 +\n2 ))\ncat <<EOF\n${NET}\nEOF`)).toBe('shell')
+  // The lines before the here-document fill what is read to the last character: its text is not read, and what it
+  // runs is not known. With room left it is read.
+  const tail = `\ncat > /tmp/out <<EOF\n$(${NET})\nEOF`
+  for (const first of [7978, 7979]) expect([first, stationOf(`cat ${'x'.repeat(first - 4)}${tail}`)]).toEqual([first, 'shell'])
+  expect(stationOf(`cat ${'x'.repeat(7970 - 4)}${tail}`)).toBe('web')
+  // A text held from its first `$(` is held no further than a line is read: the rest may run anything.
+  const long = `cat <<EOF\n$(true)\n${'word '.repeat(2000)}\n$(${NET})\nEOF`
+  expect(stationOf(long)).toBe('shell')
+  expect(stationOf(`cat <<EOF\n$(true)\nword\n$(${NET})\nEOF`)).toBe('web')
+})
+
+test('on a PowerShell line a command you named is found in any case, and a monitor is named as a shell command is', () => {
+  const named = setupFrom({ commandStations: ['MyTool=agents'], memoryCommands: ['Recall'], memorySubcommands: ['search'] })
+  const ps = (command: string) => classify('PowerShell', { command }, named)
+  for (const c of ['MyTool x', 'mytool x', 'MYTOOL x']) expect([c, ps(c).station]).toEqual([c, 'agents'])
+  for (const c of ['Recall search q', 'recall Search q', 'RECALL SEARCH q']) expect([c, ps(c).station, ps(c).label]).toEqual([c, 'memory', 'search'])
+  // In Bash a name is its case, as before.
+  expect(classify('Bash', { command: 'mytool x' }, named).station).toBe('shell')
+  expect(classify('Bash', { command: 'MyTool x' }, named).station).toBe('agents')
+  expect(classify('Bash', { command: 'recall search q' }, named).station).toBe('shell')
+  // A monitor with no description: the command's name if it is known, the word `shell` if not, and never the line.
+  const monitor = (input: Record<string, unknown>) => classify('Monitor', input, SETUP)
+  expect(monitor({ description: 'Следить за сборкой', command: 'tail -f private.log' })).toEqual({ station: 'shell', label: 'Следить за сборкой' })
+  expect(monitor({ command: 'tail -f private.log' })).toEqual({ station: 'shell', label: 'tail' })
+  expect(monitor({ command: './private-script.sh --token private' })).toEqual({ station: 'shell', label: 'shell' })
+  expect(monitor({})).toEqual({ station: 'shell', label: 'shell' })
+})
+
+test('a time or a count that is no number reads as none, and a character number past the last one is left out of a drawing', () => {
+  const t = stringsFor('en')
+  for (const odd of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    expect(formatMs(odd, t)).toBe(formatMs(1, t))
+    expect(formatTokens(odd)).toBe('0')
+  }
+  for (const entity of ['&#1114112;', '&#x110000;', '&#99999999999;']) {
+    expect(parseMap(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="1">a${entity}b</text></svg>`).shapes.length).toBeGreaterThan(0)
+  }
+})
+
+test('a network command is seen behind a flag: of the shell that runs it, of env, of cmd and pwsh, and before its own subcommand', () => {
+  const NET = [
+    // A shell's `-c` in a group of flags, after `-o` and its word, and before `--`.
+    "bash -o pipefail -c 'curl https://a.example'", "bash -ce 'curl https://a.example'", "sh -cx 'curl https://a.example'", "sh -c -- 'curl https://a.example'",
+    "bash -eo pipefail -c 'curl https://a.example'", "bash +o posix -c 'curl https://a.example'", "zsh -lc 'curl https://a.example'",
+    // What env is handed in one word keeps its own quotes.
+    `env -S 'sh -c "echo hi; curl https://a.example"'`,
+    // The text written onto the flag.
+    'cmd /c"curl https://a.example"', "pwsh -Command:'irm https://a.example'",
+    // Flags before the subcommand, with a word of their own or without.
+    'apt-get -y install curl', 'apt-get -qq update', 'apt-get -o Acquire::Retries=3 install curl', 'pip --no-cache-dir install requests', 'npm --prefix app install', 'pnpm -C app install',
+    'yarn --cwd app add foo', 'yarn --cwd app', 'uv --directory app sync', 'uv --directory app pip install requests', 'terraform -chdir=prod apply', 'helm --kubeconfig k install app .',
+    // python's own flags before `-m`, and the module written onto it.
+    'python3 -u -m pip install requests', 'python3 -mpip install requests', 'python3 -X dev -m pip install requests', 'python3 -um pip install requests',
+    // xargs' long flags.
+    'echo https://a.example | xargs --max-args 1 curl', 'echo https://a.example | xargs --max-procs 2 --max-args 1 curl',
+  ]
+  for (const c of NET) expect([c, stationOf(c)]).toEqual([c, 'web'])
+  // The same shapes with nothing that reaches the network stay where they were.
+  const HERE = [
+    "bash -o pipefail -c 'make test'", 'bash -o pipefail deploy.sh', "bash deploy.sh -c 'curl https://a.example'", 'bash -- deploy.sh', "python3 -c 'import pip'", 'python3 -u build.py install',
+    'python3 -m venv .venv', 'apt-get -y remove curl', 'npm --prefix app run build', 'npm --version', 'terraform -chdir=prod fmt', 'helm --kubeconfig k template .', 'cmd /c"dir"',
+  ]
+  for (const c of HERE) expect([c, stationOf(c)]).toEqual([c, 'shell'])
+})
+
 test('a running row is in a colour of its own, apart from the colour of a failed one', { options: { language: 'ru' } }, async ($, on) => {
   on('clock.now', () => ({ value: 1_000_000 }))
   let n = 0
@@ -2355,6 +2463,81 @@ test('without keepClosed nothing changes: /lot-map opens the pane, toggles nothi
   await $.session.attach({ clientId: 'c2', surface: 'desktop' } as never)
   expect(await session.opens()).toBe(5)
   expect(session.kept.get('offSessions')).toBeUndefined()
+})
+
+// An engine for the functions of `closed.ts` alone: a session's id, a store that may fail or wait, and what was opened and said.
+function closedEngine(given: { id?: unknown; set?: 'fail' | 'wait' } = {}) {
+  const kept = new Map<string, unknown>()
+  const seen = { opened: 0, said: [] as string[], written: 0 }
+  let release = (): void => {}
+  const $ = {
+    session: { id: async () => ('id' in given ? given.id : 's-1') },
+    store: {
+      get: async (key: string) => kept.get(key),
+      set: async (key: string, value: unknown) => {
+        if (given.set === 'fail') throw new Error('refused')
+        if (given.set === 'wait') await new Promise<void>(done => { release = done })
+        seen.written++
+        kept.set(key, value)
+      },
+    },
+    ui: { open: async () => { seen.opened++; return { isPlaced: true } }, toast: async (text: string) => { seen.said.push(text) } },
+  }
+  return { $: $ as never, kept, seen, release: () => release() }
+}
+// Long enough for every step of a call that was not awaited: none of them waits on a clock.
+const settled = async (): Promise<void> => {
+  for (let i = 0; i < 50; i++) await Promise.resolve()
+}
+const BY_PERSON = { id: 'lot-map', origin: { kind: 'person' } } as never
+
+test('with keepClosed, a close that could not be kept says nothing, and a session id that is no id is not written', async () => {
+  // The store refuses: the list is as it was, and no toast says the map is off for the session.
+  const refused = closedEngine({ set: 'fail' })
+  expect(await setOff(refused.$, true)).toBe(false)
+  await afterClose(refused.$, BY_PERSON, async () => ({}), 'off')
+  await settled()
+  expect(refused.seen.said).toEqual([])
+  // The store keeps it: the toast is said once.
+  const fine = closedEngine()
+  await afterClose(fine.$, BY_PERSON, async () => ({}), 'off')
+  await settled()
+  expect(fine.seen.said).toEqual(['off'])
+  expect(fine.kept.get('offSessions')).toEqual(['s-1'])
+  // An empty id, one too long, and one that is no string: nothing is written, and nothing is said.
+  for (const id of ['', 'x'.repeat(129), 7, undefined]) {
+    const odd = closedEngine({ id })
+    expect(await setOff(odd.$, true)).toBe(false)
+    await afterClose(odd.$, BY_PERSON, async () => ({}), 'off')
+    await settled()
+    expect([id, odd.seen.written, odd.seen.said]).toEqual([id, 0, []])
+  }
+})
+
+test('with keepClosed, a surface that joins before the store has kept the close does not open the map', async () => {
+  const slow = closedEngine({ set: 'wait' })
+  const told: Told = { off: undefined }
+  await afterClose(slow.$, BY_PERSON, async () => ({}), 'off', told)
+  // The write has not answered yet, and a surface joins.
+  openUnlessOff(slow.$, {} as never, true, told)
+  await settled()
+  expect(slow.seen.opened).toBe(0)
+  // Without what the mod was told, the same join opens it: the store still says the map is on.
+  openUnlessOff(slow.$, {} as never, true)
+  await settled()
+  expect(slow.seen.opened).toBe(1)
+  // Once the store has kept it, the store is what is asked.
+  slow.release()
+  await settled()
+  expect(told.off).toBe(undefined)
+  expect(await isOff(slow.$, told)).toBe(true)
+  // A write that fails leaves the answer with the mod for as long as it runs.
+  const refused = closedEngine({ set: 'fail' })
+  const kept: Told = { off: undefined }
+  await setOff(refused.$, true, kept)
+  expect(await isOff(refused.$, kept)).toBe(true)
+  await setOff(refused.$, false, kept)
+  expect(await isOff(refused.$, kept)).toBe(false)
 })
 
 test('with keepClosed, the list holds session ids alone: whatever else the store gave back is dropped', { options: { keepClosed: true } }, async ($, on) => {
