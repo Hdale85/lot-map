@@ -1,0 +1,25 @@
+{
+  "name": "lot-map",
+  "version": "0.1.0",
+  "description": "Follow local Codex activity in a live map beside the conversation.",
+  "author": {
+    "name": "Aleksei Volodin",
+    "url": "https://github.com/alexeyw"
+  },
+  "homepage": "https://github.com/Hdale85/lot-map",
+  "repository": "https://github.com/Hdale85/lot-map",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "hooks": "./collector/hooks.json",
+  "interface": {
+    "displayName": "Lot Map",
+    "shortDescription": "Live map of Codex activity",
+    "longDescription": "Follow tool, model and subagent activity for a local Codex conversation in a live map.",
+    "developerName": "Lot Map contributors",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive"],
+    "websiteURL": "https://github.com/Hdale85/lot-map",
+    "defaultPrompt": "Open Lot Map for this conversation."
+  }
+}

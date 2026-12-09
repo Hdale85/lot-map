@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "lot_map": {
+      "command": "/bin/sh",
+      "args": ["./run-node.sh", "--disable-warning=ExperimentalWarning", "./server.mjs"],
+      "cwd": "./",
+      "env_vars": ["CODEX_HOME", "LOT_MAP_DATA_DIR"]
+    }
+  }
+}
