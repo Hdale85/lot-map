@@ -36,3 +36,5 @@ With the plugin hooks trusted, the installed desktop exposed Lot Map as an expan
 A subsequent desktop launch returned only the MCP text reply. Version 0.1.2 points to the new tab’s More tools and shortcut options menu in that reply and requests expansion once if a rendered card starts inline on a host that offers fullscreen. The launcher reserves the localhost transport for explicit browser requests. The running server keeps its bundled panel in memory so an upgrade can remove its old files while existing chats continue to read the panel.
 
 The desktop also returned an unknown-resource error when a newer tab requested a versioned panel URI from an older chat server. Version 0.1.3 advertises the original URI in both tool discovery and the launch result. It accepts both previously advertised aliases for saved tabs.
+
+Version 0.1.4 limits how long an unmatched model or tool start appears live. A quiet turn shows its last observation time, including when panel refresh stops. Late completion events still report the observed duration. Regression fixtures cover missing completions, delayed completions and a disconnected panel.

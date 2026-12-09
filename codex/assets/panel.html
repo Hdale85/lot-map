@@ -1289,6 +1289,9 @@ body {
     return `${t.stations[top.station]}: ${top.label}${running.length > 1 ? t.andMore(running.length - 1) : ""}${context}`;
   }
 
+  // codex/collector/board.mjs
+  var ACTIVITY_FRESHNESS_MS = 2 * 60 * 1e3;
+
   // codex/ui/panel.ts
   var SESSION_STATES = {
     unobserved: "No activity observed",
@@ -1299,7 +1302,7 @@ body {
     failed: "Failed",
     ended: "Session ended"
   };
-  var AGENT_STATES = { active: "Active", idle: "Idle", ended: "Ended" };
+  var AGENT_STATES = { active: "Active", idle: "Idle", ended: "Ended", unobserved: "Activity unconfirmed" };
   var number = new Intl.NumberFormat();
   function mountPanel(root) {
     const doc = root.ownerDocument;
@@ -1346,6 +1349,7 @@ body {
     let drawing;
     let drawnAt = 0;
     let timer2;
+    let freshnessTimer;
     let paused = false;
     let hostTheme;
     let liveRows = [];
@@ -1362,7 +1366,8 @@ body {
         drawnAt = Date.now();
         map.innerHTML = drawMap(visual, drawnAt, setup);
       }
-      map.setAttribute("aria-label", `${t.title}. ${describeNow(board, t)}`);
+      const description = board.codex?.state === "unobserved" && board.codex.observedAt !== void 0 && !board.entries.some((row) => row.status === "run") ? "Activity unconfirmed" : describeNow(board, t);
+      map.setAttribute("aria-label", `${t.title}. ${description}`);
       motion.textContent = paused ? "Resume motion" : "Pause motion";
       syncVisibility();
     }
@@ -1451,6 +1456,7 @@ body {
     reduced.addEventListener("change", renderMap);
     light.addEventListener("change", renderMap);
     const clear = () => {
+      win.clearTimeout(freshnessTimer);
       board = void 0;
       fingerprint = void 0;
       drawing = void 0;
@@ -1468,25 +1474,49 @@ body {
       agentRows.replaceChildren();
       syncVisibility();
     };
+    function update(next) {
+      const meta2 = next.codex;
+      const pending2 = meta2?.state === "active" || meta2?.state === "waiting";
+      const hasLiveActivity = pending2 || next.entries.some((row) => row.status === "run") || meta2?.agents?.some((a) => a.state === "active");
+      const expiresAt = meta2?.observedAt !== void 0 && hasLiveActivity ? meta2.observedAt + ACTIVITY_FRESHNESS_MS : void 0;
+      const remaining = expiresAt === void 0 ? void 0 : expiresAt - Date.now();
+      if (remaining !== void 0 && remaining <= 0 && meta2) {
+        next = {
+          ...next,
+          entries: next.entries.filter((row) => row.status !== "run"),
+          agents: [],
+          codex: {
+            ...meta2,
+            state: pending2 ? "unobserved" : meta2.state,
+            agents: meta2.agents?.map((a) => a.state === "active" ? { ...a, state: "unobserved" } : a)
+          }
+        };
+      }
+      const key = JSON.stringify(next);
+      if (key === fingerprint) return;
+      win.clearTimeout(freshnessTimer);
+      if (remaining !== void 0 && remaining > 0) freshnessTimer = win.setTimeout(() => update(next), remaining);
+      fingerprint = key;
+      board = next;
+      content.hidden = false;
+      const now = nowParts(next, t).what;
+      const codex = next.codex;
+      let state = codex && SESSION_STATES[codex.state];
+      if (codex?.state === "unobserved" && codex.observedAt !== void 0) {
+        state = `Activity unconfirmed · Last update ${new Date(codex.observedAt).toLocaleTimeString()}`;
+      }
+      current.textContent = now === t.idle ? state ?? now : state && codex?.state !== "active" ? `${state} · ${now}` : now;
+      liveRows = [];
+      const rows = foldRows(next.entries, void 0, true).map(drawRow);
+      feed.replaceChildren(...rows);
+      feed.hidden = rows.length === 0;
+      empty.hidden = rows.length > 0 || codex?.state === "unobserved" && codex.observedAt !== void 0;
+      empty.textContent = t.nothingYet;
+      renderDetails();
+      renderMap();
+    }
     return {
-      update(next) {
-        const key = JSON.stringify(next);
-        if (key === fingerprint) return;
-        fingerprint = key;
-        board = next;
-        content.hidden = false;
-        const now = nowParts(next, t).what;
-        const state = next.codex && SESSION_STATES[next.codex.state];
-        current.textContent = now === t.idle ? state ?? now : state && next.codex?.state !== "active" ? `${state} · ${now}` : now;
-        liveRows = [];
-        const rows = foldRows(next.entries, void 0, true).map(drawRow);
-        feed.replaceChildren(...rows);
-        feed.hidden = rows.length === 0;
-        empty.hidden = rows.length > 0;
-        empty.textContent = t.nothingYet;
-        renderDetails();
-        renderMap();
-      },
+      update,
       status(message) {
         connection.textContent = message;
         connection.hidden = message === "";
@@ -1623,7 +1653,7 @@ body {
     try {
       const host = await request("ui/initialize", {
         protocolVersion: "2026-01-26",
-        appInfo: { name: "Lot Map", version: "0.1.3" },
+        appInfo: { name: "Lot Map", version: "0.1.4" },
         appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
       });
       applyTheme(host?.hostContext);

@@ -117,7 +117,7 @@ async function initialize() {
   try {
     const host = await request('ui/initialize', {
       protocolVersion: '2026-01-26',
-      appInfo: { name: 'Lot Map', version: '0.1.3' },
+      appInfo: { name: 'Lot Map', version: '0.1.4' },
       appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] }
     })
     applyTheme(host?.hostContext)

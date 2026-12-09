@@ -1,6 +1,6 @@
 {
   "name": "lot-map",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Follow local Codex activity in a live map beside the conversation.",
   "author": {
     "name": "Aleksei Volodin",

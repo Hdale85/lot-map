@@ -9,7 +9,7 @@ import { readBoard } from './collector/store.mjs'
 const uri = 'ui://lot-map/panel.html'
 const panelUris = new Set([uri, 'ui://lot-map/panel-v2.html', 'ui://lot-map/panel-v3.html'])
 const mimeType = 'text/html;profile=mcp-app'
-const version = '0.1.3'
+const version = '0.1.4'
 const protocols = ['2025-03-26', '2025-06-18', '2025-11-25']
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }

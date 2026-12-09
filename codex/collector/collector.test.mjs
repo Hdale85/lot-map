@@ -123,6 +123,30 @@ test('handles delayed phases, restarts, unfinished work and aging', (t) => {
   assert.equal(otherProcess.stdout.trim(), 'idle');
 });
 
+test('silent model and shell starts expire without inventing a finish, and late completions keep their duration', (t) => {
+  const { dataDir } = fixture(t);
+  const model = { request_id: 'quiet-request', attempt_number: 1 };
+  const shell = { tool_name: 'Bash', tool_use_id: 'quiet-shell' };
+  const write = (kind, fields, offset) => collectHook(hook(kind, fields), { dataDir, now: T0 + offset });
+  const read = offset => readBoard(CHAT, { dataDir, now: T0 + offset });
+  write('PreToolUse', shell, 0);
+  write('PreModelRequest', model, 1000);
+  assert.equal(read(119999).entries.filter(row => row.status === 'run').length, 2);
+  write('PostToolUse', { tool_name: 'apply_patch', tool_use_id: 'other' }, 90000);
+  assert.equal(read(150000).entries.filter(row => row.status === 'run').length, 2);
+  const quiet = read(210000);
+  assert.equal(quiet.codex.state, 'unobserved');
+  assert.equal(quiet.codex.observedAt, T0 + 90000);
+  assert.deepEqual(quiet.entries.map(row => row.station), ['files']);
+  write('PostModelRequest', { ...model, status: 'completed' }, 2400000);
+  const resumed = read(2400000);
+  assert.equal(resumed.entries.some(row => row.status === 'run'), false);
+  const finished = resumed.entries.find(row => row.station === 'model');
+  assert.equal(finished.endedAt - finished.startedAt, 2399000);
+  write('Stop', {}, 2400001);
+  assert.equal(read(2600000).codex.state, 'idle');
+});
+
 test('newer ordered desktop turns take precedence over background arrivals for older turns', (t) => {
   const { dataDir } = fixture(t);
   const { write, read } = clock(dataDir);

@@ -4,6 +4,7 @@ import { describeNow, foldRows, nowParts } from '../../hooks/feed'
 import type { Row } from '../../hooks/feed'
 import { setupFrom } from '../../hooks/setup'
 import type { Board } from '../../types'
+import { ACTIVITY_FRESHNESS_MS } from '../collector/board.mjs'
 
 const SESSION_STATES = {
   unobserved: 'No activity observed',
@@ -15,7 +16,7 @@ const SESSION_STATES = {
   ended: 'Session ended',
 } as const
 
-const AGENT_STATES = { active: 'Active', idle: 'Idle', ended: 'Ended' } as const
+const AGENT_STATES = { active: 'Active', idle: 'Idle', ended: 'Ended', unobserved: 'Activity unconfirmed' } as const
 const number = new Intl.NumberFormat()
 type Agent = { id: string; parentId?: string; state: keyof typeof AGENT_STATES }
 type Usage = Partial<Record<'totalTokens' | 'inputTokens' | 'cachedInputTokens' | 'outputTokens' | 'reasoningOutputTokens', number>>
@@ -78,6 +79,7 @@ export function mountPanel(root: HTMLElement) {
   let drawing: string | undefined
   let drawnAt = 0
   let timer: number | undefined
+  let freshnessTimer: number | undefined
   let paused = false
   let hostTheme: 'dark' | 'light' | undefined
   let liveRows: Array<{ node: HTMLElement; startedAt: number }> = []
@@ -96,7 +98,9 @@ export function mountPanel(root: HTMLElement) {
       // drawMap owns the SVG markup and escapes user-visible names. Feed text uses textContent below.
       map.innerHTML = drawMap(visual, drawnAt, setup)
     }
-    map.setAttribute('aria-label', `${t.title}. ${describeNow(board, t)}`)
+    const description = board.codex?.state === 'unobserved' && board.codex.observedAt !== undefined && !board.entries.some(row => row.status === 'run')
+      ? 'Activity unconfirmed' : describeNow(board, t)
+    map.setAttribute('aria-label', `${t.title}. ${description}`)
     motion.textContent = paused ? 'Resume motion' : 'Pause motion'
     syncVisibility()
   }
@@ -192,6 +196,7 @@ export function mountPanel(root: HTMLElement) {
   light.addEventListener('change', renderMap)
 
   const clear = () => {
+    win.clearTimeout(freshnessTimer)
     board = undefined
     fingerprint = undefined
     drawing = undefined
@@ -210,25 +215,46 @@ export function mountPanel(root: HTMLElement) {
     syncVisibility()
   }
 
+  function update(next: PanelBoard) {
+    const meta = next.codex
+    const pending = meta?.state === 'active' || meta?.state === 'waiting'
+    const hasLiveActivity = pending || next.entries.some(row => row.status === 'run') || meta?.agents?.some(a => a.state === 'active')
+    const expiresAt = meta?.observedAt !== undefined && hasLiveActivity ? meta.observedAt + ACTIVITY_FRESHNESS_MS : undefined
+    const remaining = expiresAt === undefined ? undefined : expiresAt - Date.now()
+    if (remaining !== undefined && remaining <= 0 && meta) {
+      // A disconnected host can leave the last snapshot on screen indefinitely.
+      next = {
+        ...next, entries: next.entries.filter(row => row.status !== 'run'), agents: [],
+        codex: { ...meta, state: pending ? 'unobserved' : meta.state,
+          agents: meta.agents?.map(a => a.state === 'active' ? { ...a, state: 'unobserved' } : a) },
+      }
+    }
+    const key = JSON.stringify(next)
+    if (key === fingerprint) return
+    win.clearTimeout(freshnessTimer)
+    if (remaining !== undefined && remaining > 0) freshnessTimer = win.setTimeout(() => update(next), remaining)
+    fingerprint = key
+    board = next
+    content.hidden = false
+    const now = nowParts(next, t).what
+    const codex = next.codex
+    let state: string | undefined = codex && SESSION_STATES[codex.state]
+    if (codex?.state === 'unobserved' && codex.observedAt !== undefined) {
+      state = `Activity unconfirmed · Last update ${new Date(codex.observedAt).toLocaleTimeString()}`
+    }
+    current.textContent = now === t.idle ? state ?? now : state && codex?.state !== 'active' ? `${state} · ${now}` : now
+    liveRows = []
+    const rows = foldRows(next.entries, undefined, true).map(drawRow)
+    feed.replaceChildren(...rows)
+    feed.hidden = rows.length === 0
+    empty.hidden = rows.length > 0 || (codex?.state === 'unobserved' && codex.observedAt !== undefined)
+    empty.textContent = t.nothingYet
+    renderDetails()
+    renderMap()
+  }
+
   return {
-    update(next: PanelBoard) {
-      const key = JSON.stringify(next)
-      if (key === fingerprint) return
-      fingerprint = key
-      board = next
-      content.hidden = false
-      const now = nowParts(next, t).what
-      const state = next.codex && SESSION_STATES[next.codex.state]
-      current.textContent = now === t.idle ? state ?? now : state && next.codex?.state !== 'active' ? `${state} · ${now}` : now
-      liveRows = []
-      const rows = foldRows(next.entries, undefined, true).map(drawRow)
-      feed.replaceChildren(...rows)
-      feed.hidden = rows.length === 0
-      empty.hidden = rows.length > 0
-      empty.textContent = t.nothingYet
-      renderDetails()
-      renderMap()
-    },
+    update,
     status(message: string) {
       connection.textContent = message
       connection.hidden = message === ''

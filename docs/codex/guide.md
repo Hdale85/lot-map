@@ -38,7 +38,7 @@ The hook payload determines coverage. A live model request can cover reasoning a
 
 Hooks reduce incoming events to an allowlist before writing to a private SQLite database. They discard prompts, command lines, filesystem paths, model outputs and tool arguments. Correlation IDs are hashed. Tool responses are inspected only for supported status or identity fields. The panel has no remote assets, analytics, or inference dependency.
 
-The collector retains up to 128 chats and 192 recent observations per chat, with bounded reserves for 24 open operations and four root lifecycle events. Reads omit observations older than seven days, and a subsequent write prunes expired data. A turn without a fresh observation for an hour can become unobserved. Counts and durations describe observed work.
+The collector retains up to 128 chats and 192 recent observations per chat, with bounded reserves for 24 open operations and four root lifecycle events. Reads omit observations older than seven days, and a subsequent write prunes expired data. A stop event sets the turn to idle immediately. After two minutes without a turn update, an active turn shows **Activity unconfirmed**. Unfinished operations from before that gap leave the live display. Long operations can stay live while the same turn continues reporting. If a completion arrives later, the feed can show the measured duration. The panel also stops its timers when the connection goes quiet.
 
 The default data directory is `~/.codex/lot-map/activity` (under `CODEX_HOME` when set). The optional absolute `LOT_MAP_DATA_DIR` override must be consistent for both the MCP and hook processes. Directory ownership and private permissions are checked. Run the plugin as your ordinary login user. Processes already running as that user share the operating system's trust boundary.
 
@@ -60,6 +60,7 @@ Removing the plugin stops new collection after active sessions reload their conf
 - **Lot Map missing from More tools and shortcut options.** Open a local Codex chat in the project where the plugin is enabled. A ChatGPT chat without a local project can have a different tools menu. A new local chat can refresh an older tool list.
 - **Unknown resource.** Version 0.1.3 uses the original panel address across versions. If an existing tab still displays this error after updating, close that Lot Map tab and select the Lot Map entry again. A fresh local project chat loads the updated plugin if the current chat keeps an older registration.
 - **No observed activity.** Verify Node.js, hook trust, local filesystem permissions and the data directory. Start a fresh turn and run a tool. Events that predate hook activation cannot be recovered.
+- **Activity unconfirmed.** The timestamp shows when Lot Map last received activity. A long operation may still be running. If several turns pass without an update, check Lot Map under **Settings → Hooks**, especially after a plugin update.
 - **Missing chat identity.** Close and reopen Lot Map in that chat. Some clients omit the host ID needed to bind the view. The plugin will keep telemetry inaccessible there.
 - **Stale or expired tab.** Reopen the map to reconnect after a restart or long period of browser inactivity.
 - **Some stations stay quiet.** Compare the activity with the hook coverage above. Absence of an event does not establish that the agent was idle.

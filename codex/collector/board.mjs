@@ -1,7 +1,7 @@
 const MAX_ENTRIES = 80;
 const MAX_EXTRA_OPEN_ROWS = 24;
 const MAX_AGENTS = 24;
-const STALE_MS = 60 * 60 * 1_000;
+export const ACTIVITY_FRESHNESS_MS = 2 * 60 * 1_000;
 const startKinds = new Set(['UserPromptSubmit', 'PreToolUse', 'PreModelRequest', 'PreCompact', 'SubagentStart', 'PermissionRequest']);
 
 function newActor() {
@@ -14,6 +14,10 @@ function enterTurn(actor, event) {
     turn = { id: event.turn, order: event.turnOrder, started: false };
     actor.turns.set(event.turn, turn);
     if (!event.compactionModel) actor.fallback ??= turn;
+  }
+  if (turn.observedAt === undefined || event.observedAt - turn.observedAt >= ACTIVITY_FRESHNESS_MS) {
+    // New observations after a gap cannot confirm an earlier, unmatched start.
+    turn.observedSince = event.observedAt;
   }
   turn.observedAt = event.observedAt;
   if (event.compactionModel) return turn;
@@ -221,7 +225,8 @@ export function projectBoard(events, { now = Date.now(), startedAt } = {}) {
     if (row.status !== 'run') return true;
     if (ended || unsettled) return false;
     const current = row.agentId ? currentAgentTurns.get(row.agentId) : rootTurn;
-    return current?.id === turn && !current.terminal && now - current.observedAt <= STALE_MS;
+    return current?.id === turn && !current.terminal && row.startedAt >= current.observedSince &&
+      now - current.observedAt < ACTIVITY_FRESHNESS_MS;
   });
   const recentStart = Math.max(0, visibleRows.length - MAX_ENTRIES);
   const extraOpen = visibleRows.slice(0, recentStart).filter(({ row }) => row.status === 'run').slice(-MAX_EXTRA_OPEN_ROWS);
@@ -236,7 +241,7 @@ export function projectBoard(events, { now = Date.now(), startedAt } = {}) {
   const retainedAgents = new Map([...agents].slice(-MAX_AGENTS));
   const roster = [...retainedAgents].map(([id, owner]) => {
     const turn = currentAgentTurns.get(id);
-    const state = turn?.terminal === 'ended' ? 'ended' : now - owner.observedAt > STALE_MS ? 'idle' : 'active';
+    const state = turn?.terminal === 'ended' ? 'ended' : now - owner.observedAt >= ACTIVITY_FRESHNESS_MS ? 'unobserved' : 'active';
     const parentId = safeParent(id, retainedAgents, parents);
     return { id, state, ...(parentId ? { parentId } : {}) };
   });
@@ -244,7 +249,7 @@ export function projectBoard(events, { now = Date.now(), startedAt } = {}) {
     waits && !row.agentId && row.status === 'run' && recent.includes(row));
   let state = rootTurn?.terminal ?? (rootTurn ? (waiting ? 'waiting' : 'active') : 'idle');
   if (ended) state = 'ended';
-  else if ((state === 'active' || state === 'waiting') && now - rootTurn.observedAt > STALE_MS) state = 'unobserved';
+  else if ((state === 'active' || state === 'waiting') && now - rootTurn.observedAt >= ACTIVITY_FRESHNESS_MS) state = 'unobserved';
   return {
     entries: recent,
     counts,
