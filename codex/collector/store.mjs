@@ -103,10 +103,14 @@ function insertEvent(db, { session, observedAt, ...fields }) {
   } else if (operation && finishes.has(kind)) {
     phase = 2;
     const beginning = db.prepare(`
-      SELECT min(observed) AS observed FROM events
+      SELECT id, observed FROM events
       WHERE session = ? AND operation = ? AND phase = 1 AND observed <= ?
-    `).get(session, operation, observedAt).observed;
-    if (beginning !== null) fields.startedAt = beginning;
+      ORDER BY observed, id LIMIT 1
+    `).get(session, operation, observedAt);
+    if (beginning) {
+      fields.startedAt = beginning.observed;
+      fields.startedId = beginning.id;
+    }
     db.prepare('UPDATE events SET phase = 0 WHERE session = ? AND operation = ? AND phase = 1').run(session, operation);
   } else if (turnEnds.has(kind)) {
     phase = actor ? 4 : 3;

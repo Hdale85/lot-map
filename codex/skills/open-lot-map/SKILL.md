@@ -7,6 +7,12 @@ description: Open the local Lot Map activity view beside the current Codex conve
 
 For the native view, call the Lot Map `open_map` MCP tool once with `{}`. The local Codex runtime supplies the conversation identity. If the view opens inline, the user can expand it into the side panel. Let the view refresh itself after opening.
 
-If the desktop reports that it cannot render the native view, or the user asks for the browser view, call `open_browser_map` once with `{}`. If the host exposes the result's `_meta.url` to a tool composition runtime, use that runtime to pass the URL directly to Codex's `open_in_codex` tool with `placement: "right"` and `target: { type: "browser", url }`. Leave `threadId` unset so the browser opens beside the current chat. Only accept an `http://127.0.0.1` URL with a port and a fragment from this tool. Keep the URL out of chat, tool output, logs, and files. If either capability is missing, report which capability the host did not provide.
+If the desktop reports that it cannot render the native view, or the user asks for the browser view, use the current chat's tool composition runtime to open it. Verify that the runtime can run a local shell command and call Codex's `open_in_codex` tool before creating a launch ticket.
+
+1. Call `open_browser_map` once with `{}`. Read its `structuredContent.handle`. Accept a handle only if it matches `^[A-Za-z0-9_-]{43}$`.
+2. In a single tool composition call, run `/bin/sh <plugin-root>/run-node.sh --disable-warning=ExperimentalWarning <plugin-root>/launch-ticket.mjs <handle>` and pass the successful command's trimmed stdout directly to `open_in_codex`. Resolve the plugin root two directories above this skill's directory and quote both file paths for the shell. The ticket lasts 45 seconds. The launcher checks the shell's current `CODEX_THREAD_ID`, which Codex supplies.
+3. Validate the returned URL with `new URL`. Require `http:`, hostname `127.0.0.1`, an explicit port, pathname `/`, and a fragment matching `^#[A-Za-z0-9_-]{43}$`. Reject any username, password, query, or space. Call `open_in_codex` with `placement: "right"` and `target: { type: "browser", url }`. Leave `threadId` unset so the browser opens beside this chat.
+
+Return only the open status from the composition call. Keep the URL out of chat, logs, and printed tool output. If the host lacks a required tool or the handoff fails, report the missing capability or failure without including the URL.
 
 If the tool is unavailable, check whether the local Lot Map plugin is enabled in Codex desktop. If the view reports that conversation identity is unavailable, relay that status. Use only the identity supplied by the host for this call.

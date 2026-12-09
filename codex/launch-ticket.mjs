@@ -54,7 +54,7 @@ function openTickets(create) {
 function validBrowserUrl(value) {
   if (typeof value !== 'string' || value.length > 100) return false;
   const url = URL.parse(value);
-  return url?.protocol === 'http:' && url.hostname === '127.0.0.1' && Boolean(url.port) &&
+  return url?.href === value && url.protocol === 'http:' && url.hostname === '127.0.0.1' && Boolean(url.port) &&
     url.pathname === '/' && !url.username && !url.password && !url.search && token.test(url.hash.slice(1));
 }
 

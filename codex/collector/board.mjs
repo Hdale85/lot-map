@@ -35,7 +35,7 @@ function enterTurn(actor, event) {
 
 function addRow(rows, event, station, label, extras = {}) {
   const row = {
-    id: `event-${event.id}`,
+    id: `event-${event.startedId ?? event.id}`,
     station,
     label,
     from: event.actor ? 'agents' : 'core',
@@ -132,13 +132,17 @@ export function projectBoard(events, { now = Date.now(), startedAt } = {}) {
   const usage = {};
   let ended = false;
   let model;
+  let modelOrder;
   let switchedAt;
 
   for (const event of events) {
     const { kind, actor, observedAt } = event;
-    if (!actor && event.model && model !== event.model) {
-      if (model) switchedAt = observedAt;
-      model = event.model;
+    if (!actor && !event.compactionModel && event.model && (!event.turnOrder || !modelOrder || event.turnOrder >= modelOrder)) {
+      if (event.turnOrder) modelOrder = event.turnOrder;
+      if (model !== event.model) {
+        if (model) switchedAt = observedAt;
+        model = event.model;
+      }
     }
     if (kind === 'SessionStart' || kind === 'SessionEnd') {
       if (event.source === 'compact') continue;
@@ -229,10 +233,11 @@ export function projectBoard(events, { now = Date.now(), startedAt } = {}) {
     if (row.status === 'err') faults[row.station] = (faults[row.station] ?? 0) + 1;
   }
 
-  const roster = [...agents].slice(-MAX_AGENTS).map(([id, owner]) => {
+  const retainedAgents = new Map([...agents].slice(-MAX_AGENTS));
+  const roster = [...retainedAgents].map(([id, owner]) => {
     const turn = currentAgentTurns.get(id);
     const state = turn?.terminal === 'ended' ? 'ended' : now - owner.observedAt > STALE_MS ? 'idle' : 'active';
-    const parentId = safeParent(id, agents, parents);
+    const parentId = safeParent(id, retainedAgents, parents);
     return { id, state, ...(parentId ? { parentId } : {}) };
   });
   const waiting = rootTurn?.permission || [...calls.values()].some(({ row, waits }) =>

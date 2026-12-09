@@ -129,9 +129,10 @@ test('newer ordered desktop turns take precedence over background arrivals for o
   const earlier = '019cb173-d000-7000-8000-000000000001';
   const later = '019cb173-d002-7000-8000-000000000002';
   write('PreToolUse', { turn_id: later, tool_name: 'wait', tool_use_id: 'wait-later' });
-  write('PreModelRequest', { turn_id: earlier, request_id: 'request-earlier', attempt_number: 1 });
+  write('PreModelRequest', { turn_id: earlier, request_id: 'request-earlier', attempt_number: 1, model: 'gpt-5' });
   write('UserPromptSubmit', { turn_id: earlier });
   assert.equal(read().codex.state, 'waiting');
+  assert.equal(read().model, 'gpt-6.2-sol');
   assert.equal(read().entries.some((entry) => entry.status === 'run' && entry.station === 'model'), false);
   write('Interrupt', { turn_id: earlier });
   assert.equal(read().codex.state, 'waiting');
@@ -210,6 +211,19 @@ test('rejects public and symlinked storage paths', (t) => {
   assert.throws(() => collectHook(hook('SessionStart'), { dataDir, now: T0 }), /private/);
 });
 
+test('leaves an unsupported store version untouched', (t) => {
+  const { dataDir, dbPath } = fixture(t);
+  mkdirSync(dataDir, { mode: 0o700 });
+  const existing = new DatabaseSync(dbPath);
+  existing.exec('PRAGMA user_version = 999');
+  existing.close();
+  chmodSync(dbPath, 0o600);
+  const before = readFileSync(dbPath);
+  assert.equal(readBoard(CHAT, { dataDir }).codex.state, 'unobserved');
+  assert.throws(() => collectHook(hook('SessionStart'), { dataDir, now: T0 }), /storage version/);
+  assert.deepEqual(readFileSync(dbPath), before);
+});
+
 test('bounds stored chats and per-chat history, including removal of orphaned events', (t) => {
   const { dataDir, dbPath } = fixture(t);
   const { write } = clock(dataDir);
@@ -252,6 +266,7 @@ test('retains a bounded number of long operations while unrelated observations r
   assert.equal(running.entries[0].status, 'run');
   write('PostToolUse', { tool_name: 'wait', tool_use_id: 'long-wait' });
   const closed = read().entries.at(-1);
+  assert.equal(closed.id, running.entries[0].id);
   assert.equal(closed.label, 'Wait for agents returned');
   assert.ok(closed.endedAt - closed.startedAt > MAX_EVENTS_PER_SESSION);
   for (let i = 0; i < MAX_EVENTS_PER_SESSION + 28; i++) {
@@ -302,4 +317,15 @@ test('packaged shell entrypoint is silent and ignores malformed and oversized in
     assert.equal(result.stderr, '');
   }
   assert.equal(readBoard(CHAT, { dataDir }).codex.state, 'active');
+});
+
+test('MCP config launches through the same packaged Node resolver as hooks', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../mcp.json', import.meta.url), 'utf8'));
+  const { command, args, cwd } = manifest.mcpServers.lot_map;
+  const server = args.at(-1);
+  const result = spawnSync(command, [...args.slice(0, -1), '--check', server], {
+    cwd: join(root, cwd), encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, '');
 });
