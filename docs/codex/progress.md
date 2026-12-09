@@ -28,3 +28,7 @@ The fork now contains the collector, renderer, native thread entrypoint, in-app 
 Version 0.1.0 is a development candidate. Keep the native GUI acceptance result distinct from the protocol and in-app browser tests when assessing release readiness. Release publication and upstream integration require a separate owner decision.
 
 The first verified 0.1.0 archive has SHA-256 `2270fd5902d8f8971eb9483dde41b0248c4f362da9f309f823a00083ed5da726`. macOS and the Linux CI runner produced identical bytes. CI tests the archive from a clean extraction and attaches the development build and checksum to the workflow run.
+
+## Native panel acceptance
+
+With the plugin hooks trusted, the installed desktop exposed Lot Map as an expanded MCP Apps panel in the originating chat. The panel showed a controlled shell operation and an in-progress model request during the same turn. This verifies native rendering and live refresh on this desktop build. Switching between two user-facing chats remains a separate acceptance check.
