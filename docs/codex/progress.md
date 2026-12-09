@@ -32,3 +32,5 @@ The first verified 0.1.0 archive has SHA-256 `2270fd5902d8f8971eb9483dde41b0248c
 ## Native panel acceptance
 
 With the plugin hooks trusted, the installed desktop exposed Lot Map as an expanded MCP Apps panel in the originating chat. The panel showed a controlled shell operation and an in-progress model request during the same turn. This verifies native rendering and live refresh on this desktop build. A second local chat in the same project opened its own native panel. Its timed shell operation completed while the original chat was selected and appeared only in the test chat when switching back.
+
+A subsequent desktop launch returned only the MCP text reply. Version 0.1.2 points to the new tab’s More tools and shortcut options menu in that reply and requests expansion once if a rendered card starts inline on a host that offers fullscreen. The launcher reserves the localhost transport for explicit browser requests. The running server keeps its bundled panel in memory so an upgrade can remove its old files while existing chats continue to read the panel.

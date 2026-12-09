@@ -41,10 +41,13 @@ with tempfile.TemporaryDirectory(prefix="lot-map-package-") as work:
                    input=json.dumps(payload), text=True, check=True)
     def call(name, args):
         return {"method": "tools/call", "params": {"name": name, "arguments": args, "_meta": {"threadId": chat}}}
-    result, resource = exchange(plugin, env, [call("open_map", {}), {
-        "method": "resources/read", "params": {"uri": "ui://lot-map/panel.html"}}])
-    assert resource["contents"][0]["uri"] == "ui://lot-map/panel.html", "Existing chat cards must still load"
-    assert "Copyright (c) 2026 Aleksei Volodin" in resource["contents"][0]["text"]
+    previous_uris = ["ui://lot-map/panel.html", "ui://lot-map/panel-v2.html"]
+    result, *resources = exchange(plugin, env, [call("open_map", {})] + [
+        {"method": "resources/read", "params": {"uri": uri}} for uri in previous_uris])
+    assert "right panel" in result["content"][0]["text"], "Text-only launches need the native tab instructions"
+    for uri, resource in zip(previous_uris, resources):
+        assert resource["contents"][0]["uri"] == uri, "Existing chat cards must still load"
+        assert "Copyright (c) 2026 Aleksei Volodin" in resource["contents"][0]["text"]
     key = result["_meta"]["binding"]
     board = exchange(plugin, env, [call("read_board", {"binding": key})])[0]["_meta"]["board"]
     assert board["counts"].get("you") == 1, "Packaged hook and panel store disagree"

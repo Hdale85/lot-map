@@ -25,7 +25,7 @@ function board(label) {
   }
 }
 
-async function openBridge(page) {
+async function openBridge(page, hostContext = { theme: 'dark' }) {
   await page.route(`${host}/panel`, route => route.fulfill({ contentType: 'text/html', body: html }))
   await page.route(`${host}/`, route => route.fulfill({ contentType: 'text/html', body: `
     <iframe name="map"></iframe>
@@ -38,7 +38,9 @@ async function openBridge(page) {
         const message = event.data;
         window.messages.push(message);
         if (message.method === 'ui/initialize') {
-          window.send({ id: message.id, result: { hostContext: { theme: 'dark' } } });
+          window.send({ id: message.id, result: { hostContext: ${JSON.stringify(hostContext)} } });
+        } else if (message.method === 'ui/request-display-mode') {
+          window.send({ id: message.id, error: { code: -32601, message: 'Mode switch declined' } });
         }
       });
       map.src = '/panel';
@@ -70,6 +72,26 @@ async function reply(page, message, revision, label) {
     result: { _meta: { revision, board: board(label) } },
   })
 }
+
+test('a native card requests the side panel once when offered and still renders if declined', async () => {
+  for (const [mode, available, expected] of [
+    ['inline', ['inline', 'fullscreen'], 1],
+    ['inline', ['inline'], 0],
+    ['fullscreen', ['inline', 'fullscreen'], 0],
+  ]) {
+    const page = await browser.newPage()
+    try {
+      const map = await openBridge(page, { displayMode: mode, availableDisplayModes: available })
+      await bind(page, 'fixture')
+      await reply(page, await nextRead(page, 'fixture'), 'revision', 'Native fixture')
+      await map.getByText('Native fixture', { exact: true }).waitFor()
+      const requests = await page.evaluate(() => window.messages.filter(m => m.method === 'ui/request-display-mode').map(m => m.params.mode))
+      assert.deepEqual(requests, expected ? ['fullscreen'] : [])
+    } finally {
+      await page.close()
+    }
+  }
+})
 
 test('a revoked bridge binding cannot display an in-flight board or pass its revision to a new chat', async () => {
   const page = await browser.newPage()

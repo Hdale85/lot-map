@@ -17,7 +17,7 @@ codex plugin add lot-map@lot-map-local
 
 For an offline installation, extract the versioned archive into a permanent folder. From the directory containing `.agents/` and `codex/`, run `codex plugin marketplace add .`, then `codex plugin add lot-map@lot-map-local`. The archive and development branch include the compiled panel and all runtime code.
 
-In desktop **Settings → Hooks**, review Lot Map's hook definitions and trust them to enable collection. Open a new local chat or reload the plugin if your current chat has an older tool list. Ask **Open Lot Map** or choose it from the chat’s side-panel apps. Version 0.1.1 requests the expanded native side panel on launch. On a host that keeps the card inline, expand it or ask for **Lot Map in the right-side browser tab**. The **open-lot-map** skill provides a one-time launcher and a local in-app browser alternative. The map refreshes directly as you work. Codex controls opening, closing and restoring panel tabs. Open the panel once per chat.
+In desktop **Settings → Hooks**, review Lot Map's hook definitions and trust them to enable collection. In a local chat, **+** in the right panel opens **New tab**. Under **Open**, choose the Lot Map shortcut if it is visible. The **•••** beside **Open** shows more tools, including available plugin entries. Choose the Lot Map entry there, or pin it to the shortcut tiles. You can also ask **Open Lot Map**. Use the new-tab tools if the chat shows only a text reply. Each chat has its own map, which refreshes as you work. Codex controls tab placement and restoration.
 
 ## What the map can show
 
@@ -57,7 +57,7 @@ Removing the plugin stops new collection after active sessions reload their conf
 
 ## Troubleshooting
 
-- **Panel entry missing.** Confirm the plugin is enabled in a local Codex chat. Try the launcher skill and its in-app browser option. Local MCP Apps discovery and display vary by desktop build.
+- **Lot Map missing from More tools and shortcut options.** Confirm the plugin is enabled in a local Codex chat. A new chat or plugin reload can refresh an older tool list. The native map opens through Codex even when the shell cannot write the optional browser launch ticket.
 - **No observed activity.** Verify Node.js, hook trust, local filesystem permissions and the data directory. Start a fresh turn and run a tool. Events that predate hook activation cannot be recovered.
 - **Missing chat identity.** Close and reopen Lot Map in that chat. Some clients omit the host ID needed to bind the view. The plugin will keep telemetry inaccessible there.
 - **Stale or expired tab.** Reopen the map to reconnect after a restart or long period of browser inactivity.

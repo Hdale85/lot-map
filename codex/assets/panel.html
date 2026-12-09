@@ -1623,12 +1623,17 @@ body {
     try {
       const host = await request("ui/initialize", {
         protocolVersion: "2026-01-26",
-        appInfo: { name: "Lot Map", version: "0.1.1" },
+        appInfo: { name: "Lot Map", version: "0.1.2" },
         appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
       });
       applyTheme(host?.hostContext);
       ready = true;
       send({ method: "ui/notifications/initialized", params: {} });
+      const context = host?.hostContext;
+      if (context?.displayMode === "inline" && context.availableDisplayModes?.includes("fullscreen")) {
+        void request("ui/request-display-mode", { mode: "fullscreen" }).catch(() => {
+        });
+      }
       if (!binding) panel.status("Waiting for Codex to identify this chat…");
       schedule();
     } catch {
