@@ -27,15 +27,17 @@ The bundled runtime passed discovery of hooks and thread entrypoint metadata, HT
 
 ## Desktop acceptance
 
-The browser fallback was opened with the desktop's own right-panel browser tool in a live Codex chat on macOS build 33981. The panel displayed the original SVG and synthetic hook feed. Its shell operation count and duration advanced between observations while the chat was active. Pause and Resume both worked. The native application window is outside the automation interface available to this project, so the following native UI checks remain manual.
+The browser fallback was opened with the desktop's own right-panel browser tool in a live Codex chat on macOS build 33981. The panel displayed the original SVG and synthetic hook feed. Its shell operation count and duration advanced between observations while the chat was active. Pause and Resume both worked.
 
-| Acceptance check | Evidence needed in Codex desktop |
+The native panel also passed a live two-chat test on this build. Both chats used the same project and the installed plugin with trusted hooks.
+
+| Acceptance check | Observed in Codex desktop |
 | --- | --- |
-| Native view appears beside a chat | Install from the local marketplace and open the thread entrypoint. |
-| View updates during an active turn | Keep the panel open and generate observed tool or model activity before the turn ends. |
-| Chats remain isolated | Open two local chats in the same project and run distinct activity in each. |
-| Switching displays the corresponding map | Switch between the chats repeatedly and compare their visible activity. |
-| Hidden chat collection continues | Generate activity in a chat while another chat is selected, then return to the first chat. |
+| Native view appears beside a chat | Both chats opened Lot Map as an expanded MCP Apps panel. |
+| View updates during an active turn | The originating panel showed current model activity and a controlled shell operation. |
+| Chats remain isolated | A separate timed operation appeared only on the second chat's board. |
+| Switching displays the corresponding map | Switching to the original chat showed its own feed. Returning to the test chat showed its completed Shell row. |
+| Hidden chat collection continues | The test operation was running at the switch and completed while the original chat was selected. |
 
 The documented thread entrypoint opens on user action. Automatic opening has no documented contract. The browser fallback is available where Codex can compose a local shell command with its right-panel browser tool. The launcher passes a ticket handle from MCP to a packaged helper that redeems it only for the current host-supplied `CODEX_THREAD_ID`. A private, bounded SQLite file under `CODEX_HOME/lot-map/launch` holds pending tickets for up to 45 seconds and prunes expired rows on the next launch. The helper's output goes directly to the browser tool. The browser exchanges its one-use loopback link for a chat-bound view and follows the browser's tab lifecycle. App-server RPC is suitable for testing an isolated runtime. It does not automatically subscribe to chats already owned by the desktop process. [Built-in browser split view](https://learn.chatgpt.com/docs/browser#arrange-tabs-and-chat), [Codex App Server](https://learn.chatgpt.com/docs/app-server)
 
