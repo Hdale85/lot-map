@@ -217,6 +217,9 @@ supports_websockets = false
     const resource = await request('mcpServer/resource/read', { threadId: first.id, server, uri });
     assert.match(resource.contents[0].text, /<title>Lot Map<\/title>/);
     assert.equal(resource.contents[0].mimeType, 'text/html;profile=mcp-app');
+    assert.deepEqual(resource.contents[0]._meta['openai/ui'], {
+      availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'fullscreen',
+    });
 
     const tool = (threadId, name, args = {}, metadata) => request('mcpServer/tool/call', {
       threadId, server, tool: name, arguments: args, ...(metadata && { _meta: metadata }),

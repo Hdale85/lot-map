@@ -17,7 +17,7 @@ codex plugin add lot-map@lot-map-local
 
 For an offline installation, extract the versioned archive into a permanent folder. From the directory containing `.agents/` and `codex/`, run `codex plugin marketplace add .`, then `codex plugin add lot-map@lot-map-local`. The archive and development branch include the compiled panel and all runtime code.
 
-In desktop **Settings → Hooks**, review Lot Map's hook definitions and trust them to enable collection. Open a new local chat or reload the plugin if your current chat has an older tool list. Choose **Open Lot Map** from the chat's side-panel apps where available. The **open-lot-map** skill provides a one-time launcher and a local in-app browser alternative. The map refreshes directly as you work. Codex controls opening, closing and restoring panel tabs. Open the panel once per chat.
+In desktop **Settings → Hooks**, review Lot Map's hook definitions and trust them to enable collection. Open a new local chat or reload the plugin if your current chat has an older tool list. Ask **Open Lot Map** or choose it from the chat’s side-panel apps. Version 0.1.1 requests the expanded native side panel on launch. On a host that keeps the card inline, expand it or ask for **Lot Map in the right-side browser tab**. The **open-lot-map** skill provides a one-time launcher and a local in-app browser alternative. The map refreshes directly as you work. Codex controls opening, closing and restoring panel tabs. Open the panel once per chat.
 
 ## What the map can show
 

@@ -46,6 +46,8 @@ async function openBridge(page) {
   ` }))
   await page.goto(host)
   await page.waitForFunction(() => window.messages.some(message => message.method === 'ui/notifications/initialized'))
+  const modes = await page.evaluate(() => window.messages.find(message => message.method === 'ui/initialize').params.appCapabilities.availableDisplayModes)
+  assert.deepEqual(modes, ['inline', 'fullscreen'])
   return page.frame({ name: 'map' })
 }
 

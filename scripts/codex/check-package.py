@@ -43,6 +43,7 @@ with tempfile.TemporaryDirectory(prefix="lot-map-package-") as work:
         return {"method": "tools/call", "params": {"name": name, "arguments": args, "_meta": {"threadId": chat}}}
     result, resource = exchange(plugin, env, [call("open_map", {}), {
         "method": "resources/read", "params": {"uri": "ui://lot-map/panel.html"}}])
+    assert resource["contents"][0]["uri"] == "ui://lot-map/panel.html", "Existing chat cards must still load"
     assert "Copyright (c) 2026 Aleksei Volodin" in resource["contents"][0]["text"]
     key = result["_meta"]["binding"]
     board = exchange(plugin, env, [call("read_board", {"binding": key})])[0]["_meta"]["board"]

@@ -5,7 +5,7 @@ description: Open the local Lot Map activity view beside the current Codex conve
 
 # Open Lot Map
 
-For the native view, call the Lot Map `open_map` MCP tool once with `{}`. The local Codex runtime supplies the conversation identity. If the view opens inline, the user can expand it into the side panel. Let the view refresh itself after opening.
+For the native view, call the Lot Map `open_map` MCP tool once with `{}`. The local Codex runtime supplies the conversation identity. The resource requests the native side panel when it opens. Codex controls its placement. On builds that still show an inline card, the user can expand it or request the right-side browser tab. Let the view refresh itself after opening.
 
 If the desktop reports that it cannot render the native view, or the user asks for the browser view, use the current chat's tool composition runtime to open it. Verify that the runtime can run a local shell command and call Codex's `open_in_codex` tool before creating a launch ticket.
 

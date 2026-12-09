@@ -5,9 +5,11 @@ import { issueLaunchTicket } from './launch-ticket.mjs'
 import { browserTransport } from './browser-server.mjs'
 import { readBoard } from './collector/store.mjs'
 
-const uri = 'ui://lot-map/panel.html'
+// Give hosts a fresh resource cache key for the expanded launch preference.
+const uri = 'ui://lot-map/panel-v2.html'
+const legacyUri = 'ui://lot-map/panel.html'
 const mimeType = 'text/html;profile=mcp-app'
-const version = '0.1.0'
+const version = '0.1.1'
 const protocols = ['2025-03-26', '2025-06-18', '2025-11-25']
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
@@ -47,9 +49,12 @@ export async function handle(method, params = {}) {
     case 'resources/list': return { resources: [resource] }
     case 'resources/templates/list': return { resourceTemplates: [] }
     case 'resources/read':
-      if (params.uri !== uri) throw rpcError(-32002, 'Unknown resource')
-      return { contents: [{ ...resource, text: await html(),
-        _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] } } } }] }
+      if (params.uri !== uri && params.uri !== legacyUri) throw rpcError(-32002, 'Unknown resource')
+      return { contents: [{ ...resource, uri: params.uri, text: await html(),
+        _meta: {
+          ui: { csp: { connectDomains: [], resourceDomains: [] } },
+          'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'fullscreen' }
+        } }] }
     case 'tools/call': {
       const { name, arguments: args = {}, _meta } = params
       if (!['open_map', 'open_browser_map', 'read_board'].includes(name)) throw rpcError(-32602, 'Unknown tool')
