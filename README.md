@@ -1,4 +1,8 @@
-# Lot Map for Claude Code
+# Lot Map for Codex and Claude Code
+
+On the `codex-port` branch, Lot Map brings its animated activity map to local Codex chats. Install the desktop plugin, open a map beside a conversation, and watch model requests, tools and subagents as their lifecycle hooks arrive. [Codex installation and feature guide](docs/codex/guide.md) · [Synthetic panel preview](docs/codex-demo.md) · [Desktop verification](docs/codex-integration.md)
+
+## Lot Map for Claude Code
 
 `lot-map` is a mod for Claude Code: a live map of the work, in a pane beside the chat. Every tool call, model step, hook and skill sends a pulse from the centre to its station, so you see memory, files, shell, web and agents at work instead of reading a list of commands.
 

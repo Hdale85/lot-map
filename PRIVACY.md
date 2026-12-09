@@ -1,5 +1,7 @@
 # Privacy
 
+The sections below describe the upstream Claude Code mod. The Codex plugin has a separate local SQLite store, host-bound panel and optional loopback browser transport. [Codex data handling](docs/codex/guide.md#local-data-and-performance)
+
 lot-map is a mod for Claude Code that draws a map of the work in a pane beside the chat. It runs inside Claude Code on your computer. There is no lot-map service, no account and no server: nothing the mod sees leaves your machine through it.
 
 This page describes version 0.16.0. It changes only together with the code, and the [changelog](CHANGELOG.md) says when it did.
