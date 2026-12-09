@@ -131,8 +131,9 @@ export function mountPanel(root: HTMLElement) {
       ['inputTokens', 'input'], ['cachedInputTokens', 'cached input'],
       ['outputTokens', 'output'], ['reasoningOutputTokens', 'reasoning output'],
     ] as const).flatMap(([key, label]) => figures?.[key] === undefined ? [] : [`${number.format(figures[key])} ${label}`])
-    usage.textContent = figures?.totalTokens === undefined ? parts.join(' · ') : `${formatTokens(figures.totalTokens)} tokens`
+    usage.textContent = figures?.totalTokens === undefined ? parts.join(' · ') : `${formatTokens(figures.totalTokens)} tokens observed`
     usage.title = (figures?.totalTokens === undefined ? parts : [`${number.format(figures.totalTokens)} total`, ...parts]).join(' · ')
+    if (usage.title) usage.title += ' · Observed model requests in retained activity'
     usage.hidden = usage.textContent === ''
     meta.hidden = codex?.startedAt === undefined && usage.hidden
 

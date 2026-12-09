@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test panel.test.mjs"
+    "test": "node --test panel.test.mjs transport.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
