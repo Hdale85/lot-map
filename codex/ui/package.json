@@ -1,0 +1,12 @@
+{
+  "name": "lot-map-codex-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test panel.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.65.2"
+  }
+}

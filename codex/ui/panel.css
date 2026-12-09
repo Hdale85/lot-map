@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  font-family: "SF Mono", ui-monospace, Menlo, monospace;
+}
+
+body {
+  margin: 0;
+}
+
+.lot-map {
+  --lot-map-muted: light-dark(#5f6570, #a9aeb8);
+  --lot-map-active: light-dark(#85510f, #f0c595);
+  --lot-map-error: light-dark(#a52b1e, #f68c78);
+  box-sizing: border-box;
+  max-inline-size: 600px;
+  margin-inline: auto;
+  padding: 8px 12px 12px;
+  color: CanvasText;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.lot-map [hidden] {
+  display: none !important;
+}
+
+.lot-map-board > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.lot-map-status {
+  color: var(--lot-map-muted);
+}
+
+.lot-map-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 12px;
+  margin-block-start: 9px;
+}
+
+.lot-map-motion {
+  border: 1px solid color-mix(in srgb, CanvasText 22%, transparent);
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--lot-map-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lot-map-motion:hover {
+  color: CanvasText;
+}
+
+.lot-map-meta,
+.lot-map-agents,
+.lot-map-log li,
+.lot-map-empty {
+  color: var(--lot-map-muted);
+}
+
+.lot-map-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block: 3px 0;
+}
+
+.lot-map-agents summary {
+  inline-size: fit-content;
+  cursor: pointer;
+}
+
+.lot-map-agents ul {
+  margin-block: 2px 0;
+  padding-inline-start: 22px;
+}
+
+.lot-map-log {
+  display: grid;
+  row-gap: 4px;
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  border-block-start: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  list-style: none;
+}
+
+.lot-map-log li {
+  display: grid;
+  grid-template-columns: 1em 7ch minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.lot-map-log li[data-state="run"],
+.lot-map-log li[data-state="switch"] {
+  color: var(--lot-map-active);
+}
+
+.lot-map-log li[data-state="block"],
+.lot-map-log li[data-state="err"] {
+  color: var(--lot-map-error);
+}
+
+.lot-map-log time {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 315px) {
+  .lot-map-log li {
+    grid-template-columns: 1em minmax(0, 1fr) auto;
+    column-gap: 5px;
+  }
+
+  .lot-map-label {
+    grid-area: 2 / 2 / 3 / -1;
+  }
+}
