@@ -57,7 +57,8 @@ Removing the plugin stops new collection after active sessions reload their conf
 
 ## Troubleshooting
 
-- **Lot Map missing from More tools and shortcut options.** Confirm the plugin is enabled in a local Codex chat. A new chat or plugin reload can refresh an older tool list. The native map opens through Codex even when the shell cannot write the optional browser launch ticket.
+- **Lot Map missing from More tools and shortcut options.** Open a local Codex chat in the project where the plugin is enabled. A ChatGPT chat without a local project can have a different tools menu. A new local chat can refresh an older tool list.
+- **Unknown resource.** Version 0.1.3 uses the original panel address across versions. If an existing tab still displays this error after updating, close that Lot Map tab and select the Lot Map entry again. A fresh local project chat loads the updated plugin if the current chat keeps an older registration.
 - **No observed activity.** Verify Node.js, hook trust, local filesystem permissions and the data directory. Start a fresh turn and run a tool. Events that predate hook activation cannot be recovered.
 - **Missing chat identity.** Close and reopen Lot Map in that chat. Some clients omit the host ID needed to bind the view. The plugin will keep telemetry inaccessible there.
 - **Stale or expired tab.** Reopen the map to reconnect after a restart or long period of browser inactivity.

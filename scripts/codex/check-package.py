@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory(prefix="lot-map-package-") as work:
                    input=json.dumps(payload), text=True, check=True)
     def call(name, args):
         return {"method": "tools/call", "params": {"name": name, "arguments": args, "_meta": {"threadId": chat}}}
-    previous_uris = ["ui://lot-map/panel.html", "ui://lot-map/panel-v2.html"]
+    previous_uris = ["ui://lot-map/panel.html", "ui://lot-map/panel-v2.html", "ui://lot-map/panel-v3.html"]
     result, *resources = exchange(plugin, env, [call("open_map", {})] + [
         {"method": "resources/read", "params": {"uri": uri}} for uri in previous_uris])
     assert "right panel" in result["content"][0]["text"], "Text-only launches need the native tab instructions"

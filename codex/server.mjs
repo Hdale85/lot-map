@@ -5,10 +5,11 @@ import { issueLaunchTicket } from './launch-ticket.mjs'
 import { browserTransport } from './browser-server.mjs'
 import { readBoard } from './collector/store.mjs'
 
-const uri = 'ui://lot-map/panel-v3.html'
-const panelUris = new Set([uri, 'ui://lot-map/panel-v2.html', 'ui://lot-map/panel.html'])
+// The desktop can discover tools on a newer server and read through an older chat.
+const uri = 'ui://lot-map/panel.html'
+const panelUris = new Set([uri, 'ui://lot-map/panel-v2.html', 'ui://lot-map/panel-v3.html'])
 const mimeType = 'text/html;profile=mcp-app'
-const version = '0.1.2'
+const version = '0.1.3'
 const protocols = ['2025-03-26', '2025-06-18', '2025-11-25']
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
@@ -74,7 +75,7 @@ export async function handle(method, params = {}) {
       const binding = digest('lot-map:thread:' + id)
       if (name === 'open_map') return {
         content: [{ type: 'text', text: 'If the map is missing, open a new tab in this chat’s right panel. Use the ••• next to Open to find the Lot Map tool.' }],
-        _meta: { binding }
+        _meta: { binding, ui: { resourceUri: uri } }
       }
       if (args.binding !== binding) return failure('This map belongs to another chat. Reopen Lot Map here.')
       return { content: [], _meta: snapshot(id, args.revision) }

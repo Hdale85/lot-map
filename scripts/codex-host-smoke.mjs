@@ -213,6 +213,7 @@ supports_websockets = false
     const open = Object.values(registered.tools).find(({ name }) => name === 'open_map');
     assert.deepEqual(open._meta['openai/ui'].entrypoints, [{ type: 'thread' }]);
     const uri = open._meta.ui.resourceUri;
+    assert.equal(uri, 'ui://lot-map/panel.html', 'All installed chat servers must recognize the advertised address');
     const server = registered.name;
     const resource = await request('mcpServer/resource/read', { threadId: first.id, server, uri });
     assert.match(resource.contents[0].text, /<title>Lot Map<\/title>/);
@@ -225,6 +226,7 @@ supports_websockets = false
       threadId, server, tool: name, arguments: args, ...(metadata && { _meta: metadata }),
     });
     const firstOpen = await tool(first.id, 'open_map', {}, { threadId: second.id });
+    assert.equal(firstOpen._meta?.ui?.resourceUri, uri, 'Result-only renderers need the same panel address');
     const secondOpen = await tool(second.id, 'open_map');
     const bindingA = firstOpen._meta?.binding;
     const bindingB = secondOpen._meta?.binding;
