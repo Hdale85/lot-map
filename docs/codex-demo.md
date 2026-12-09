@@ -1,6 +1,6 @@
 # Codex panel preview
 
-The screenshot shows Lot Map's panel renderer with synthetic activity. The example includes two active calls, a failed check, a delegated call, two agents, and synthetic context and token metrics.
+The screenshot shows Lot Map's panel renderer with synthetic activity. Synthetic Codex lifecycle hooks pass through the production normalizer and board projection. The example includes a model request, a subagent applying a patch, an MCP error and token usage. The context ring has no percentage because these hooks supply no context-window measurement.
 
 ![Synthetic Lot Map activity in a narrow Codex panel](codex-demo.png)
 

@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { buildPanelHtml } from './build.mjs'
+import { previewBoard } from '../../docs/codex-preview-fixture.mjs'
 
 const entry = fileURLToPath(new URL('../../docs/codex-demo.mjs', import.meta.url))
 const now = new Date('2026-01-01T00:00:00Z')
@@ -104,6 +105,8 @@ test('the synthetic panel bundle is deterministic and can reproduce the document
 
   const page = await openPanel({ viewport: { width: 432, height: 755 }, colorScheme: 'dark', deviceScaleFactor: 2 })
   try {
+    await page.evaluate(board => window.lotMapDemo.panel.update(board), previewBoard(now.getTime()))
+    assert.doesNotMatch(await page.locator('.lot-map-board').getAttribute('aria-label'), /%/)
     await page.locator('svg').evaluate(svg => {
       svg.pauseAnimations()
       svg.setCurrentTime(0.23)
