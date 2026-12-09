@@ -1,0 +1,18 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2 }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PreModelRequest": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PostModelRequest": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PreToolUse": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "SubagentStart": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "SubagentStop": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PreCompact": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "PostCompact": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }],
+    "Interrupt": [{ "hooks": [{ "type": "command", "command": "/bin/sh \"$PLUGIN_ROOT/collector/run-hook.sh\"", "timeout": 2, "async": true }] }]
+  }
+}
